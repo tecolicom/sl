@@ -124,7 +124,7 @@ pre.tight{font-size:14px;line-height:1.5}
 .cupok{fill:var(--old-bg);stroke:var(--old);stroke-width:1.5}
 .cupng{fill:var(--new-bg);stroke:var(--new);stroke-width:1.5}
 .miss{fill:none;stroke:var(--new);stroke-width:1.5;stroke-dasharray:5 4}
-.wrd{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:700;fill:var(--ink)}
+.wrd{font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700;fill:var(--ink)}
 
 .cols{display:grid;gap:22px;flex:1;min-height:0}
 .c2{grid-template-columns:1fr 1fr}
@@ -414,44 +414,58 @@ $ greple -Mfbsd2 <span class="mac">--retrieve macro,e</span></pre>
   <div class="eyebrow">利き酒アルゴリズム</div>
   <h2>酒を、単語に置き換える</h2>
   <div class="body">
-    <div class="sub" style="margin-top:0;max-width:80ch">第2版の文の単語を1つずつ見て、<b>同じ語が第1版のどこにあったか</b>を探す。<br>1語増えただけで、<b>後ろの5語がそろって 1 ずれる</b>。</div>
-<svg viewBox="0 0 1090 218" style="width:100%" role="img" aria-label="第2版の各単語が第1版のどの位置にあるかを線で結び、そのずれを減点する図。第1版に無い語はマッチなしとして0点になる">
+    <pre class="tight"><span class="old">第1版  On the \*(PC, the clock ticks <span class="hl-old">100</span> times per second.</span>
+<span class="new">第2版  On the \*(PC, the clock ticks <span class="hl-new">1000</span> times per second.</span></pre>
+<svg viewBox="0 0 1090 218" style="width:100%" role="img" aria-label="第2版の各単語が第1版のどの位置にあるかを線で結ぶ図。位置がそろっていれば満点、第1版に無い語はマッチなしで0点">
 <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b93a0"/></marker></defs>
 <text x="0" y="53" class="capb" fill="#0d6a6f">第1版</text>
-<rect class="cupok" x="106" y="26" width="132" height="42"/><text x="172" y="53" class="wrd" text-anchor="middle">the</text>
-<rect class="cupok" x="246" y="26" width="132" height="42"/><text x="312" y="53" class="wrd" text-anchor="middle">process</text>
-<rect class="cupok" x="386" y="26" width="132" height="42"/><text x="452" y="53" class="wrd" text-anchor="middle">has</text>
-<rect class="cupok" x="526" y="26" width="132" height="42"/><text x="592" y="53" class="wrd" text-anchor="middle">an</text>
-<rect class="cupok" x="666" y="26" width="132" height="42"/><text x="732" y="53" class="wrd" text-anchor="middle">address</text>
-<rect class="cupok" x="806" y="26" width="132" height="42"/><text x="872" y="53" class="wrd" text-anchor="middle">space</text>
+<rect class="cupok" x="100" y="26" width="91" height="42"/><text x="145" y="53" class="wrd" text-anchor="middle">on</text>
+<rect class="cupok" x="199" y="26" width="91" height="42"/><text x="244" y="53" class="wrd" text-anchor="middle">the</text>
+<rect class="cupok" x="298" y="26" width="91" height="42"/><text x="343" y="53" class="wrd" text-anchor="middle">pc</text>
+<rect class="cupok" x="397" y="26" width="91" height="42"/><text x="442" y="53" class="wrd" text-anchor="middle">the</text>
+<rect class="cupok" x="496" y="26" width="91" height="42"/><text x="541" y="53" class="wrd" text-anchor="middle">clock</text>
+<rect class="cupok" x="595" y="26" width="91" height="42"/><text x="640" y="53" class="wrd" text-anchor="middle">ticks</text>
+<rect class="cupok" x="694" y="26" width="91" height="42"/><text x="739" y="53" class="wrd" text-anchor="middle" fill="#a8272e">100</text>
+<rect class="cupok" x="793" y="26" width="91" height="42"/><text x="838" y="53" class="wrd" text-anchor="middle">times</text>
+<rect class="cupok" x="892" y="26" width="91" height="42"/><text x="937" y="53" class="wrd" text-anchor="middle">per</text>
+<rect class="cupok" x="991" y="26" width="91" height="42"/><text x="1036" y="53" class="wrd" text-anchor="middle">second</text>
 <text x="0" y="153" class="capb" fill="#8a2b7d">第2版</text>
-<rect class="cupng" x="106" y="126" width="132" height="42"/><text x="172" y="153" class="wrd" text-anchor="middle">the</text>
-<rect class="miss" x="246" y="126" width="132" height="42"/><text x="312" y="153" class="wrd" text-anchor="middle" fill="#8a2b7d">kernel</text>
-<rect class="cupng" x="386" y="126" width="132" height="42"/><text x="452" y="153" class="wrd" text-anchor="middle">process</text>
-<rect class="cupng" x="526" y="126" width="132" height="42"/><text x="592" y="153" class="wrd" text-anchor="middle">has</text>
-<rect class="cupng" x="666" y="126" width="132" height="42"/><text x="732" y="153" class="wrd" text-anchor="middle">an</text>
-<rect class="cupng" x="806" y="126" width="132" height="42"/><text x="872" y="153" class="wrd" text-anchor="middle">address</text>
-<rect class="cupng" x="946" y="126" width="132" height="42"/><text x="1012" y="153" class="wrd" text-anchor="middle">space</text>
-<path d="M172,122 L172,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
-<path d="M452,122 L312,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
-<path d="M592,122 L452,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
-<path d="M732,122 L592,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
-<path d="M872,122 L732,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
-<path d="M1012,122 L872,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
-<text x="312" y="108" class="pen" text-anchor="middle" fill="#8a2b7d">?</text>
+<rect class="cupng" x="100" y="126" width="91" height="42"/><text x="145" y="153" class="wrd" text-anchor="middle">on</text>
+<rect class="cupng" x="199" y="126" width="91" height="42"/><text x="244" y="153" class="wrd" text-anchor="middle">the</text>
+<rect class="cupng" x="298" y="126" width="91" height="42"/><text x="343" y="153" class="wrd" text-anchor="middle">pc</text>
+<rect class="cupng" x="397" y="126" width="91" height="42"/><text x="442" y="153" class="wrd" text-anchor="middle">the</text>
+<rect class="cupng" x="496" y="126" width="91" height="42"/><text x="541" y="153" class="wrd" text-anchor="middle">clock</text>
+<rect class="cupng" x="595" y="126" width="91" height="42"/><text x="640" y="153" class="wrd" text-anchor="middle">ticks</text>
+<rect class="miss" x="694" y="126" width="91" height="42"/><text x="739" y="153" class="wrd" text-anchor="middle" fill="#8a2b7d">1000</text>
+<rect class="cupng" x="793" y="126" width="91" height="42"/><text x="838" y="153" class="wrd" text-anchor="middle">times</text>
+<rect class="cupng" x="892" y="126" width="91" height="42"/><text x="937" y="153" class="wrd" text-anchor="middle">per</text>
+<rect class="cupng" x="991" y="126" width="91" height="42"/><text x="1036" y="153" class="wrd" text-anchor="middle">second</text>
+<path d="M145,122 L145,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M244,122 L244,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M343,122 L343,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M442,122 L442,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M541,122 L541,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M640,122 L640,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M838,122 L838,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M937,122 L937,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M1036,122 L1036,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<text x="739" y="108" class="pen" text-anchor="middle" fill="#8a2b7d">?</text>
 <text x="0" y="200" class="cap">ずれ</text>
-<text x="172" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
-<text x="312" y="200" class="pen" text-anchor="middle" fill="#8a2b7d">×</text>
-<text x="452" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
-<text x="592" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
-<text x="732" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
-<text x="872" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
-<text x="1012" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
+<text x="145" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="244" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="343" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="442" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="541" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="640" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="739" y="200" class="pen" text-anchor="middle" fill="#8a2b7d">×</text>
+<text x="838" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="937" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="1036" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
 </svg>
     <div class="cols c3" style="flex:0">
       <div class="card"><h3>ずれ 0 なら満点</h3><p>同じ位置なら減点なし。<b>1つ隣なら 1、10個離れていれば 10</b>。</p></div>
-      <div class="card"><h3>無い語は「マッチなし」</h3><p><code>kernel</code> は第1版に無い。減点ではなく、<b>その語の得点が 0</b> になる。</p></div>
-      <div class="card"><h3>同じ語が何度も出たら</h3><p>候補のうち<b>いちばん位置が近いもの</b>を選ぶ。</p></div>
+      <div class="card"><h3>無い語は「マッチなし」</h3><p><code>1000</code> は第1版に無い。減点ではなく、<b>その語の得点が 0</b> になる。</p></div>
+      <div class="card"><h3>同じ語が何度も出たら</h3><p><code>the</code> は2回出てくる。候補のうち<b>いちばん位置が近いもの</b>を選ぶ。</p></div>
     </div>
     </div>
   <div class="foot"><span>利き酒アルゴリズム</span><span class="pageno"></span></div>
@@ -466,14 +480,14 @@ $ greple -Mfbsd2 <span class="mac">--retrieve macro,e</span></pre>
       <div class="mono" style="font-size:26px;font-weight:700">score &nbsp;=&nbsp; Σ ( n − |ずれ| ) &nbsp;/&nbsp; n² &nbsp;×&nbsp; 100</div>
       <div style="font-size:16px;color:var(--ink-soft);line-height:1.7"><b>n</b> = 新旧どちらか多いほうの語数。全部の語がぴったり同じ位置にあれば <b>100</b>。</div>
     </div>
-    <pre class="tight">さっきの例   n = max(6, 7) = 7
+    <pre class="tight">さっきの例   n = max(10, 10) = 10   <span class="cmt">→ n² = 100 なので、ちょうど100点満点</span>
 
-  the      ずれ 0   →  7 − 0 = <b>7</b>
-  kernel   マッチなし →       <b>0</b>      <span class="cmt">← 減点ではなく、点が入らない</span>
-  process  ずれ 1   →  7 − 1 = <b>6</b>
-  has / an / address / space   同じく <b>6</b> × 4
+  on / the / pc / the / clock /   ずれ 0    →  10 − 0 = <b>10</b>  × 9語
+  ticks / times / per / second
 
-  score = (7 + 0 + 6×5) / 7² × 100 = 37/49 × 100 = <b>75</b></pre>
+  1000                            マッチなし →         <b>0</b>   <span class="cmt">← 減点ではなく、点が入らない</span>
+
+  score = (10×9 + 0) / 10² × 100 = 90/100 × 100 = <b>90</b></pre>
     <ul class="pts sm">
       <li>スコア <b>80 以上</b>を「既訳あり」とみなす ── この基準で全体の <b>54%</b> が再利用できると分かった</li>
       <li>実装は Perl の <code>Bombay::Dict::sap_score</code>。もとは JPCERT/CC のセキュアコーディング本のために書いた <code>Bombay::Sapphire</code>（<code>sap</code> はその名残）</li>

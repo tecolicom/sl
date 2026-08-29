@@ -1,0 +1,738 @@
+<title>利き酒アルゴリズム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+
+<style>
+:root{
+  --paper:#fbfaf6;
+  --surface:#f0ede5;
+  --surface2:#e5e1d6;
+  --ink:#1b212c;
+  --ink-soft:#4d5666;
+  --ink-faint:#8b93a0;
+  --rule:#d3cec1;
+  --old:#0d6a6f;
+  --old-bg:#d9ecec;
+  --new:#8a2b7d;
+  --new-bg:#f0dcee;
+  --accent:#a8272e;
+  --code-bg:#f4f1e9;
+  --stage-shadow:0 2px 40px rgba(27,33,44,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#12161d;
+    --surface:#1b212b;
+    --surface2:#252d39;
+    --ink:#e9e6dd;
+    --ink-soft:#a9b1bd;
+    --ink-faint:#6d7684;
+    --rule:#333c49;
+    --old:#4fc8ce;
+    --old-bg:#123437;
+    --new:#e08fd6;
+    --new-bg:#3a1b37;
+    --accent:#f0787e;
+    --code-bg:#181d25;
+    --stage-shadow:0 2px 40px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12161d;
+  --surface:#1b212b;
+  --surface2:#252d39;
+  --ink:#e9e6dd;
+  --ink-soft:#a9b1bd;
+  --ink-faint:#6d7684;
+  --rule:#333c49;
+  --old:#4fc8ce;
+  --old-bg:#123437;
+  --new:#e08fd6;
+  --new-bg:#3a1b37;
+  --accent:#f0787e;
+  --code-bg:#181d25;
+  --stage-shadow:0 2px 40px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  margin:0;
+  overflow:hidden;
+}
+h1,h2,h3{font-family:"Zen Kaku Gothic Antique","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;text-wrap:balance;margin:0}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* ---------- stage ---------- */
+#deck{position:fixed;inset:0;display:grid;place-items:center}
+#stage{
+  width:1280px;height:720px;position:relative;
+  background:var(--paper);
+  box-shadow:var(--stage-shadow);
+  transform-origin:center center;
+  overflow:hidden;
+}
+.slide{
+  position:absolute;inset:0;
+  padding:64px 76px 76px;
+  display:none;
+  flex-direction:column;
+}
+.slide.on{display:flex}
+
+/* ---------- chrome ---------- */
+.eyebrow{
+  font-family:"JetBrains Mono",monospace;
+  font-size:13px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-faint);margin-bottom:14px;
+}
+.slide h2{font-size:40px;line-height:1.22;letter-spacing:.01em}
+.slide h2 .q{color:var(--accent)}
+.sub{color:var(--ink-soft);font-size:19px;line-height:1.65;margin-top:14px;max-width:56ch}
+.body{margin-top:30px;flex:1;min-height:0;display:flex;flex-direction:column;gap:22px}
+.foot{
+  position:absolute;left:76px;right:76px;bottom:26px;
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ink-faint);
+  border-top:1px solid var(--rule);padding-top:10px;
+}
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);transition:width .2s ease}
+
+/* ---------- pieces ---------- */
+pre{
+  background:var(--code-bg);border:1px solid var(--rule);
+  padding:16px 20px;margin:0;font-size:15px;line-height:1.62;
+  overflow-x:auto;white-space:pre;
+}
+pre.tight{font-size:14px;line-height:1.5}
+.cmt{color:var(--ink-faint)}
+.acc{color:var(--accent)}
+.mac{color:var(--accent);font-weight:700}
+.old{color:var(--old)}
+.new{color:var(--new)}
+.hl-old{background:var(--old-bg);color:var(--old);font-weight:700;padding:0 2px}
+.hl-new{background:var(--new-bg);color:var(--new);font-weight:700;padding:0 2px}
+.lbl{font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:700;fill:var(--ink)}
+.cap{font-family:"Zen Kaku Gothic New",sans-serif;font-size:14px;fill:var(--ink-soft)}
+.capb{font-family:"Zen Kaku Gothic Antique",sans-serif;font-size:15px;font-weight:700;fill:var(--ink)}
+.pen{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:700}
+.tot{font-family:"Zen Kaku Gothic Antique",sans-serif;font-size:20px;font-weight:700}
+.cup{fill:var(--surface);stroke:var(--rule);stroke-width:1.5}
+.cupok{fill:var(--old-bg);stroke:var(--old);stroke-width:1.5}
+.cupng{fill:var(--new-bg);stroke:var(--new);stroke-width:1.5}
+.miss{fill:none;stroke:var(--new);stroke-width:1.5;stroke-dasharray:5 4}
+.wrd{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:700;fill:var(--ink)}
+
+.cols{display:grid;gap:22px;flex:1;min-height:0}
+.c2{grid-template-columns:1fr 1fr}
+.c2u{grid-template-columns:1.15fr .85fr}
+.c3{grid-template-columns:repeat(3,1fr)}
+
+.card{background:var(--surface);border:1px solid var(--rule);padding:20px 22px;display:flex;flex-direction:column;gap:9px}
+.card h3{font-size:20px;letter-spacing:.01em}
+.card p{margin:0;font-size:15.5px;line-height:1.65;color:var(--ink-soft)}
+
+ul.pts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+ul.pts li{font-size:19px;line-height:1.6;padding-left:26px;position:relative}
+ul.pts li::before{content:"";position:absolute;left:0;top:.62em;width:12px;height:2px;background:var(--accent)}
+ul.pts li b{font-weight:700}
+ul.pts.sm li{font-size:16.5px;line-height:1.58}
+
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat .n{font-family:"JetBrains Mono",monospace;font-size:38px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.stat .l{font-size:14px;color:var(--ink-soft)}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+.callout{border-left:4px solid var(--accent);padding:6px 0 6px 20px;font-size:20px;line-height:1.6}
+.callout b{color:var(--accent)}
+
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule)}
+th{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;text-align:right}
+
+/* title slide */
+.title-slide{justify-content:center;padding-left:100px}
+.title-slide h1{font-size:66px;line-height:1.18;letter-spacing:.02em}
+.title-slide .lede{margin-top:26px;font-size:21px;color:var(--ink-soft);line-height:1.7}
+.title-slide .meta{margin-top:44px;font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--ink-faint);line-height:2}
+.rule-red{width:72px;height:5px;background:var(--accent);margin-bottom:30px}
+
+/* score readout */
+.score{display:flex;align-items:baseline;gap:12px;font-family:"JetBrains Mono",monospace}
+.score .v{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.score .k{font-size:14px;color:var(--ink-faint);letter-spacing:.12em;text-transform:uppercase}
+.score.win .v{color:var(--old)}
+.score.lose .v{color:var(--ink-faint)}
+
+.emacs{background:#fbfaf6;border:1px solid var(--rule);font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.45;flex:0 0 auto}
+.emacs .tb{background:var(--surface2);color:var(--ink-soft);padding:5px 12px;font-size:12px;border-bottom:1px solid var(--rule)}
+.emacs .bd{padding:12px 14px;white-space:pre;overflow-x:auto;color:#1b212c}
+.emacs .gut-o{background:#0d6a6f;color:#0d6a6f}
+.emacs .gut-n{background:#8a2b7d;color:#8a2b7d}
+.emacs .jp{color:#1b212c}
+.emacs .untr{color:#2a4fbd}
+.emacs .sq{font-weight:700;color:#1b212c}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- print / PDF ---------- */
+@media print{
+  @page{ size:1280px 720px; margin:0 }
+  html,body{ overflow:visible!important; background:#fff }
+  #deck{ position:static!important; display:block!important; place-items:initial }
+  #stage{ transform:none!important; box-shadow:none!important; width:1280px; height:auto; overflow:visible }
+  .slide{ display:flex!important; position:relative!important; inset:auto!important;
+          width:1280px; height:720px; break-after:page; page-break-after:always }
+  .slide:last-of-type{ break-after:auto; page-break-after:auto }
+  #bar{ display:none!important }
+}
+</style>
+
+<div id="deck"><div id="stage">
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <div class="rule-red"></div>
+  <h1>利き酒アルゴリズムで<br>翻訳を継ぐ</h1>
+  <div class="lede">『BSDカーネルの設計と実装 改訂2版』<br>原稿はどう書かれ、どう管理されているか</div>
+  <div class="meta">
+    歌代 和正<br>
+    Open Developers Conference 2026 ／ 2026-08-29
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="eyebrow">まず、規模の話</div>
+  <h2>9年、3,123 コミット、約 18,000 文</h2>
+  <div class="body">
+    <div class="statrow">
+      <div class="stat"><div class="n">17,967</div><div class="l">原文のセンテンス数</div></div>
+      <div class="stat"><div class="n">168</div><div class="l">原稿ファイル（章を分割）</div></div>
+      <div class="stat"><div class="n">555</div><div class="l">図版（最終 EPS）</div></div>
+      <div class="stat"><div class="n">2,685</div><div class="l">索引項目</div></div>
+    </div>
+    <div class="cols c3">
+      <div class="card"><h3>2017 → 2026</h3><p>最初のコミットが 2017年3月。刊行は 2026年6月。<b>途中で処理系もフォントも組版エンジンも変わった。</b></p></div>
+      <div class="card"><h3>訳者は複数</h3><p>章ごとに担当を割り当てて並行作業。誰がどこを訳すかは、あとで出てくる<b>「既訳率」</b>で決めた。</p></div>
+      <div class="card"><h3>第1版がある</h3><p>2005年刊『BSDカーネルの設計と実装』。その前が2003年の『4.4BSDの設計と実装』。<b>訳文の資産がある。</b></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>ODC2026</span><span class="pageno"></span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="eyebrow">出発点</div>
+  <h2>原著の原稿は troff で書かれている</h2>
+  <div class="sub">著者の McKusick から届くのは <code>.t</code> ファイル。RCS のキーワードも入ったまま。</div>
+  <div class="body">
+    <pre class="tight"><span class="cmt">.\" $Id: 1.t,v 6.16 2014/07/21 20:45:00 mckusick Exp $</span>
+<span class="mac">.H</span> 2 Terminology
+<span class="mac">.IX</span> istart memory~management~goals
+<span class="mac">.PP</span>
+A central component of any operating system is the
+<span class="mac">.GL</span> "memory-management system" .
+As the name implies, memory-management facilities are
+responsible for the management of memory resources
+available on a machine.
+<span class="mac">.[</span>
+Gingell Virtual Memory Architecture in SunOS
+<span class="mac">.]</span></pre>
+    <div class="callout"><b>.GL</b> は用語集の語、<b>.IX</b> は索引、<b>.[ .]</b> は参考文献。<br>組版指示ではなく<b>意味</b>が書いてある。ここが後で効いてくる。</div>
+  </div>
+  <div class="foot"><span>原稿形式</span><span class="pageno"></span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="eyebrow">翻訳原稿の形式</div>
+  <h2>パラグラフではなく、1文ずつ訳す</h2>
+  <div class="body">
+  <div class="cols c2u" style="align-items:start">
+  <pre class="tight" style="font-size:11.5px;line-height:1.42"><span class="mac">.PP</span>
+  <span class="mac">.EG</span> <span class="cmt">\"----------------------- ENGLISH</span>
+  <span class="cmt">A</span>
+  <span class="cmt">.GL process</span>
+  <span class="cmt">is a program in execution.</span>
+  <span class="cmt">      …  ← 原文のパラグラフ（次の3文）をそのまま保持</span>
+  <span class="mac">.JP</span> <span class="cmt">\"---------------------- JAPANESE</span>
+  <span class="old">A</span>
+  <span class="old">.GL process</span>
+  <span class="old">is a program in execution.</span>
+  <span></span>
+  <span class="new">.GL プロセス</span>
+  <span class="new">とは、実行状態にあるプログラムのことである。</span>
+  <span></span>
+  <span class="old">A process has an address space containing a mapping</span>
+  <span class="old">of its program's object code and global variables.</span>
+  <span></span>
+  <span class="new">プロセスは、マップされたプログラムの</span>
+  <span class="new">オブジェクトコードやグローバル変数を含む</span>
+  <span class="new">アドレス空間を持つ。</span>
+  <span></span>
+  <span class="old">It also has a set of kernel resources that it can name</span>
+  <span class="old">and on which it can operate using system calls.</span>
+  <span></span>
+  <span class="new">また、</span>
+  <span class="new">システムコールを用いてアクセス可能なカーネル資源を持つ。</span>
+  <span></span>
+  <span class="acc">※ やや端折った訳</span>
+  <span class="mac">.EJ</span> <span class="cmt">\"------------------------- END</span></pre>
+  <ul class="pts sm">
+  <li><b>.EG</b> … 原文のパラグラフを<b>丸ごとそのまま</b>置いておく</li>
+  <li><b>.JP</b> … そこから先は<b>英文1文 → その訳文</b>の繰り返し。空行で区切る</li>
+  <li>パラグラフ単位ではなく<b>文単位</b>で対応が付いているので、どの訳がどの文のものか一目で分かる</li>
+  <li>訳者のコメントは <b>※</b> で始まる段落として、その場に書く</li>
+  <li>この「1文ずつ」があるから、<b>第1版の訳を1文ずつ引き当てられる</b></li>
+  </ul>
+  </div>
+  </div>
+  <div class="foot"><span>原稿形式</span><span class="pageno"></span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="eyebrow">この形式のいいところ</div>
+  <h2>「どこを取り出すか」で、出るものが決まる</h2>
+  <div class="body">
+    <div class="cols c2u">
+      <div>
+        <div class="sub" style="margin-top:0;font-size:17px">原稿の各行には、<b>役割（パート）</b>が付いている。</div>
+        <pre class="tight" style="margin-top:14px"><span class="cmt">macro  </span><span class="mac">.PP</span>
+<span class="cmt">mark   </span>.EG
+<span class="cmt">retain </span><span class="old">The \*(Fb kernel provides four basic</span>
+<span class="cmt">retain </span><span class="old">facilities: processes, a filesystem, ...</span>
+<span class="cmt">mark   </span>.JP
+<span class="cmt">  e    </span><span class="old">The \*(Fb kernel provides four basic</span>
+<span class="cmt">  e    </span><span class="old">facilities: processes, a filesystem, ...</span>
+<span class="cmt">gap    </span>
+<span class="cmt">  j    </span><span class="new">\*(Fb カーネルは、プロセス、ファイル</span>
+<span class="cmt">  j    </span><span class="new">システム、通信、システムの起動という…</span>
+<span class="cmt">comment</span> ※ protected mode は特権モードと訳す
+<span class="cmt">mark   </span>.EJ</pre>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;min-height:0">
+        <pre class="tight"><span class="cmt"># 日本語版の原稿になる</span>
+$ greple -Mfbsd2 <span class="mac">--retrieve macro,j</span>
+
+<span class="cmt"># 原著の .t が復元される</span>
+$ greple -Mfbsd2 <span class="mac">--retrieve macro,e</span></pre>
+        <ul class="pts sm">
+          <li>本にするときは <b>macro + j</b> を取り出すだけ</li>
+          <li><b>macro + e</b> を取り出せば原文に戻るので、<b>原文を壊していないか常に検証できる</b></li>
+          <li>この抽出をするのが <code>unegjp</code>。中身は greple を呼ぶだけの<b>7行のシェルスクリプト</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>原稿形式</span><span class="pageno"></span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="eyebrow">ここからが本題</div>
+  <h2>第2版の作業ファイルを、どう作るか</h2>
+  <div class="body">
+    <div class="cols c2">
+      <div class="card">
+        <h3>あるもの</h3>
+        <p>第1版の訳文が、同じ形式で丸ごと残っている。<br>改訂版なので、<b>文の多くは同じか、少し違うだけ</b>。</p>
+        <p style="color:var(--ink)">使えるはず。</p>
+      </div>
+      <div class="card">
+        <h3>困ること</h3>
+        <p>章立てが変わっている。<br>文が足されている、消えている、書き換えられている、<b>順番が入れ替わっている</b>。</p>
+        <p style="color:var(--ink)">どの文が、どの文の子孫なのか分からない。</p>
+      </div>
+    </div>
+    <div class="callout">
+      新しい原文の1文ずつについて、<b>第1版の原文の中から一番よく似た文を探す</b>。<br>
+      見つかったら、その文の<b>訳文</b>と、原文の<b>差分</b>を並べて原稿に埋め込む。
+    </div>
+  </div>
+  <div class="foot"><span>既訳の再利用</span><span class="pageno"></span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="eyebrow">類似度の測りかた</div>
+  <h2>「利き酒」の採点ルールを使う</h2>
+  <div class="body" style="justify-content:center">
+    <div class="sub" style="margin-top:0;max-width:78ch">利き酒は、並べ替えられた酒を当てる競技。当たり／外れではなく、<b>正解の位置から何番ずれたかで減点する。</b>だから「惜しい間違い」と「大外し」に差が付く。</div>
+    <svg viewBox="0 0 1090 292" style="width:100%" role="img" aria-label="利き酒の採点。正解を中央に置き、上に隣を取り違えた回答（減点2）、下に端と端を取り違えた回答（減点8）を並べた図">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b93a0"/></marker></defs>
+<text x="0" y="16" class="cap">減点</text>
+<text x="200" y="16" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="367" y="16" class="pen" text-anchor="middle" fill="#0d6a6f">1</text>
+<text x="534" y="16" class="pen" text-anchor="middle" fill="#0d6a6f">1</text>
+<text x="701" y="16" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="868" y="16" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="0" y="46" class="capb" fill="#0d6a6f">回答①</text>
+<text x="0" y="66" class="cap">隣を取り違えた</text>
+<rect class="cupok" x="130" y="28" width="140" height="42"/><text x="200" y="56" class="lbl" text-anchor="middle">A</text>
+<rect class="cupok" x="297" y="28" width="140" height="42"/><text x="367" y="56" class="lbl" text-anchor="middle">C</text>
+<rect class="cupok" x="464" y="28" width="140" height="42"/><text x="534" y="56" class="lbl" text-anchor="middle">B</text>
+<rect class="cupok" x="631" y="28" width="140" height="42"/><text x="701" y="56" class="lbl" text-anchor="middle">D</text>
+<rect class="cupok" x="798" y="28" width="140" height="42"/><text x="868" y="56" class="lbl" text-anchor="middle">E</text>
+<text x="970" y="56" class="tot" fill="#0d6a6f">減点 2</text>
+<path d="M367,116 L526,76" stroke="#0d6a6f" stroke-width="2" marker-end="url(#ar)"/>
+<path d="M534,116 L375,76" stroke="#0d6a6f" stroke-width="2" marker-end="url(#ar)"/>
+<text x="0" y="148" class="capb">正解</text>
+<rect class="cup" x="130" y="120" width="140" height="42"/><text x="200" y="148" class="lbl" text-anchor="middle">A</text>
+<rect class="cup" x="297" y="120" width="140" height="42"/><text x="367" y="148" class="lbl" text-anchor="middle">B</text>
+<rect class="cup" x="464" y="120" width="140" height="42"/><text x="534" y="148" class="lbl" text-anchor="middle">C</text>
+<rect class="cup" x="631" y="120" width="140" height="42"/><text x="701" y="148" class="lbl" text-anchor="middle">D</text>
+<rect class="cup" x="798" y="120" width="140" height="42"/><text x="868" y="148" class="lbl" text-anchor="middle">E</text>
+<path d="M200,166 L860,208" stroke="#8a2b7d" stroke-width="2" marker-end="url(#ar)"/>
+<path d="M868,166 L208,208" stroke="#8a2b7d" stroke-width="2" marker-end="url(#ar)"/>
+<text x="0" y="230" class="capb" fill="#8a2b7d">回答②</text>
+<text x="0" y="250" class="cap">端と端を取り違えた</text>
+<rect class="cupng" x="130" y="212" width="140" height="42"/><text x="200" y="240" class="lbl" text-anchor="middle">E</text>
+<rect class="cupng" x="297" y="212" width="140" height="42"/><text x="367" y="240" class="lbl" text-anchor="middle">B</text>
+<rect class="cupng" x="464" y="212" width="140" height="42"/><text x="534" y="240" class="lbl" text-anchor="middle">C</text>
+<rect class="cupng" x="631" y="212" width="140" height="42"/><text x="701" y="240" class="lbl" text-anchor="middle">D</text>
+<rect class="cupng" x="798" y="212" width="140" height="42"/><text x="868" y="240" class="lbl" text-anchor="middle">A</text>
+<text x="970" y="240" class="tot" fill="#8a2b7d">減点 8</text>
+<text x="0" y="284" class="cap">減点</text>
+<text x="200" y="284" class="pen" text-anchor="middle" fill="#8a2b7d">4</text>
+<text x="367" y="284" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="534" y="284" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="701" y="284" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="868" y="284" class="pen" text-anchor="middle" fill="#8a2b7d">4</text>
+</svg>
+    <div class="callout" style="margin-top:-2px">どちらも「2つ取り違えた」のは同じ。それでも<b>近い間違いは 2 点、遠い間違いは 8 点</b>の減点になる。</div>
+  </div>
+  <div class="foot"><span>利き酒アルゴリズム</span><span class="pageno"></span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="eyebrow">利き酒アルゴリズム</div>
+  <h2>酒を、単語に置き換える</h2>
+  <div class="body">
+    <div class="sub" style="margin-top:0;max-width:80ch">第2版の文の単語を1つずつ見て、<b>同じ語が第1版のどこにあったか</b>を探す。<br>1語増えただけで、<b>後ろの5語がそろって 1 ずれる</b>。</div>
+<svg viewBox="0 0 1090 218" style="width:100%" role="img" aria-label="第2版の各単語が第1版のどの位置にあるかを線で結び、そのずれを減点する図。第1版に無い語はマッチなしとして0点になる">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b93a0"/></marker></defs>
+<text x="0" y="53" class="capb" fill="#0d6a6f">第1版</text>
+<rect class="cupok" x="106" y="26" width="132" height="42"/><text x="172" y="53" class="wrd" text-anchor="middle">the</text>
+<rect class="cupok" x="246" y="26" width="132" height="42"/><text x="312" y="53" class="wrd" text-anchor="middle">process</text>
+<rect class="cupok" x="386" y="26" width="132" height="42"/><text x="452" y="53" class="wrd" text-anchor="middle">has</text>
+<rect class="cupok" x="526" y="26" width="132" height="42"/><text x="592" y="53" class="wrd" text-anchor="middle">an</text>
+<rect class="cupok" x="666" y="26" width="132" height="42"/><text x="732" y="53" class="wrd" text-anchor="middle">address</text>
+<rect class="cupok" x="806" y="26" width="132" height="42"/><text x="872" y="53" class="wrd" text-anchor="middle">space</text>
+<text x="0" y="153" class="capb" fill="#8a2b7d">第2版</text>
+<rect class="cupng" x="106" y="126" width="132" height="42"/><text x="172" y="153" class="wrd" text-anchor="middle">the</text>
+<rect class="miss" x="246" y="126" width="132" height="42"/><text x="312" y="153" class="wrd" text-anchor="middle" fill="#8a2b7d">kernel</text>
+<rect class="cupng" x="386" y="126" width="132" height="42"/><text x="452" y="153" class="wrd" text-anchor="middle">process</text>
+<rect class="cupng" x="526" y="126" width="132" height="42"/><text x="592" y="153" class="wrd" text-anchor="middle">has</text>
+<rect class="cupng" x="666" y="126" width="132" height="42"/><text x="732" y="153" class="wrd" text-anchor="middle">an</text>
+<rect class="cupng" x="806" y="126" width="132" height="42"/><text x="872" y="153" class="wrd" text-anchor="middle">address</text>
+<rect class="cupng" x="946" y="126" width="132" height="42"/><text x="1012" y="153" class="wrd" text-anchor="middle">space</text>
+<path d="M172,122 L172,72" stroke="#8b93a0" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M452,122 L312,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M592,122 L452,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M732,122 L592,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M872,122 L732,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
+<path d="M1012,122 L872,72" stroke="#a8272e" stroke-width="2" marker-end="url(#arw)"/>
+<text x="312" y="108" class="pen" text-anchor="middle" fill="#8a2b7d">?</text>
+<text x="0" y="200" class="cap">ずれ</text>
+<text x="172" y="200" class="pen" text-anchor="middle" fill="#8b93a0">0</text>
+<text x="312" y="200" class="pen" text-anchor="middle" fill="#8a2b7d">×</text>
+<text x="452" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
+<text x="592" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
+<text x="732" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
+<text x="872" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
+<text x="1012" y="200" class="pen" text-anchor="middle" fill="#a8272e">1</text>
+</svg>
+    <div class="cols c3" style="flex:0">
+      <div class="card"><h3>ずれ 0 なら満点</h3><p>同じ位置なら減点なし。<b>1つ隣なら 1、10個離れていれば 10</b>。</p></div>
+      <div class="card"><h3>無い語は「マッチなし」</h3><p><code>kernel</code> は第1版に無い。減点ではなく、<b>その語の得点が 0</b> になる。</p></div>
+      <div class="card"><h3>同じ語が何度も出たら</h3><p>候補のうち<b>いちばん位置が近いもの</b>を選ぶ。</p></div>
+    </div>
+    </div>
+  <div class="foot"><span>利き酒アルゴリズム</span><span class="pageno"></span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="eyebrow">利き酒アルゴリズム</div>
+  <h2>点数にする</h2>
+  <div class="body" style="justify-content:center">
+    <div style="background:var(--surface);border:1px solid var(--rule);padding:24px 30px;display:flex;flex-direction:column;gap:10px">
+      <div class="mono" style="font-size:26px;font-weight:700">score &nbsp;=&nbsp; Σ ( n − |ずれ| ) &nbsp;/&nbsp; n² &nbsp;×&nbsp; 100</div>
+      <div style="font-size:16px;color:var(--ink-soft);line-height:1.7"><b>n</b> = 新旧どちらか多いほうの語数。全部の語がぴったり同じ位置にあれば <b>100</b>。</div>
+    </div>
+    <pre class="tight">さっきの例   n = max(6, 7) = 7
+
+  the      ずれ 0   →  7 − 0 = <b>7</b>
+  kernel   マッチなし →       <b>0</b>      <span class="cmt">← 減点ではなく、点が入らない</span>
+  process  ずれ 1   →  7 − 1 = <b>6</b>
+  has / an / address / space   同じく <b>6</b> × 4
+
+  score = (7 + 0 + 6×5) / 7² × 100 = 37/49 × 100 = <b>75</b></pre>
+    <ul class="pts sm">
+      <li>スコア <b>80 以上</b>を「既訳あり」とみなす ── この基準で全体の <b>54%</b> が再利用できると分かった</li>
+      <li>実装は Perl の <code>Bombay::Dict::sap_score</code>。もとは JPCERT/CC のセキュアコーディング本のために書いた <code>Bombay::Sapphire</code>（<code>sap</code> はその名残）</li>
+    </ul>
+  </div>
+  <div class="foot"><span>利き酒アルゴリズム</span><span class="pageno"></span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="eyebrow">実際に測ってみる ①</div>
+  <h2>1語だけ書き換わった文</h2>
+  <div class="body" style="justify-content:center">
+    <pre class="tight"><span class="old">第1版  In user mode, a <span class="hl-old">process</span> executes application code
+       with the machine in a nonprivileged protection mode.</span>
+<span class="new">第2版  In user mode, a <span class="hl-new">thread</span> executes application code
+       with the machine in a nonprivileged protection mode.</span></pre>
+    <pre class="tight">語     in user mode a <span class="hl-old">process</span> executes application code with the machine in a nonprivileged protection mode
+ずれ    0   0   0  0    <span class="hl-old">×</span>       0        0     0   0    0     0    0  0      0          0      0</pre>
+    <div style="display:flex;align-items:center;gap:40px">
+      <div class="score win"><span class="k">score</span><span class="v">93</span></div>
+      <div style="font-size:17px;color:var(--ink-soft);line-height:1.6">16語のうち15語がぴったり一致。<br><b>第1版の訳をほぼそのまま使える</b>、と判断できる。</div>
+    </div>
+  </div>
+  <div class="foot"><span>実測</span><span class="pageno"></span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="eyebrow">実際に測ってみる ②</div>
+  <h2>では、語順が入れ替わったら？</h2>
+  
+  <div class="body" style="justify-content:center">
+  <pre class="tight"><span class="old">第1版  A pointer to a (machine-dependent) context block that describes the
+         user-level execution state of a thread <span class="hl-old">is passed to the kernel</span>.</span>
+  <span class="new">第2版  <span class="hl-new">The kernel is passed</span> a pointer to a (machine-dependent) context block
+         that describes the user-level execution state of a thread.</span></pre>
+  <div class="sub" style="margin-top:0;font-size:17px">能動と受動を書き換えただけ。<b>言っていることは同じ文</b>。それでも、</div>
+  <pre class="tight">ずれ   <span class="hl-new">-10 -21 -16 -16</span>  <span class="hl-old">1</span>  <span class="hl-old">4  4  4  4  4  4  4  4  4  4  4  4  4  4  4  4  4</span>
+                                        <span class="cmt">↑ 後ろの 17 語が、そろって 4 ずれる</span></pre>
+  <div style="display:flex;align-items:center;gap:44px">
+  <div class="score lose"><span class="k">素点</span><span class="v">70</span></div>
+  <div style="font-size:19px;color:var(--ink-soft);line-height:1.6">
+  しきい値の <b>80</b> に届かない。<br>
+  つまり <b>この既訳は見つけられない</b>。
+  </div>
+  </div>
+  </div>
+  <div class="foot"><span>実測</span><span class="pageno"></span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="eyebrow">工夫</div>
+  <h2>「同じずれが続いたら、まとめて1回」</h2>
+  
+  <div class="body" style="justify-content:center">
+  <pre class="tight">ずれ        <span class="hl-new">-10 -21 -16</span> <span class="hl-new">-16</span>  <span class="hl-old">1</span>  <span class="hl-old">4</span>  <span class="hl-old">4  4  4  4  4  4  4  4  4  4  4  4  4  4  4  4</span>
+                         ↓  <span class="cmt">直前と同じずれは 0 にする（promote）</span>
+  補正後      <span class="hl-new">-10 -21 -16</span>  0   <span class="hl-old">1</span>  <span class="hl-old">4</span>  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0</pre>
+  <div style="display:flex;align-items:center;gap:52px">
+  <div style="display:flex;align-items:baseline;gap:16px">
+  <div class="score lose"><span class="k">素点</span><span class="v">70</span></div>
+  <div style="font-size:32px;color:var(--ink-faint)">→</div>
+  <div class="score win"><span class="k">補正後</span><span class="v">85</span></div>
+  </div>
+  <div style="font-size:18px;color:var(--ink-soft);line-height:1.65;max-width:42ch">
+  語句が<b>まとまって移動した</b>、文頭に<b>語句が挿入された</b>。<br>
+  こういう変更は、ズレの回数としては<b>1回</b>と数えるのが自然。
+  </div>
+  </div>
+  <div class="callout">この補正で <b>80 点を越えた文が 142 組</b>。それだけの既訳を、取りこぼさずに済んでいる。</div>
+  </div>
+  <div class="foot"><span>実測</span><span class="pageno"></span></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="eyebrow">できあがるもの</div>
+  <h2>訳文と差分を、原稿に埋め込む</h2>
+  <div class="body">
+    <div class="emacs">
+      <div class="tb">c04_1.embd</div>
+<div class="bd"><span class="sq">■</span> [score=63] book1:c04_1:0021, book2:c04_1:0027
+<span class="gut-o">|</span> <span class="old">&lt; A process <span class="hl-old">operates</span> in either</span>
+<span class="gut-o">|</span> <span class="old">&lt; .GL "user mode"</span>
+<span class="gut-o">|</span> <span class="old">&lt; or</span>
+<span class="gut-o">|</span> <span class="old">&lt; .GL "kernel mode" .</span>
+---
+<span class="gut-n">|</span> <span class="new">&gt; <span class="hl-new">The threads of a</span> process <span class="hl-new">operate</span> in either</span>
+<span class="gut-n">|</span> <span class="new">&gt; .GL "user mode"</span>
+<span class="gut-n">|</span> <span class="new">&gt; or</span>
+<span class="gut-n">|</span> <span class="new">&gt; .GL "kernel mode" .</span>
+<span class="jp">プロセスは
+.GL "ユーザモード"
+か
+.GL "カーネルモード"
+のいずれかで動作する。</span>
+
+<span class="untr">In user mode, a thread executes application code
+with the machine in a nonprivileged protection mode.</span></div>
+    </div>
+    <ul class="pts sm" style="flex:0">
+      <li><span class="old">■</span> 第1版の原文 ／ <span class="new">■</span> 第2版の原文 ── <b>変わった語だけ色が付く</b></li>
+      <li>その下に第1版の訳文。さらに下が、まだ訳していない第2版の原文</li>
+      <li>訳者は「そのまま使う／差分だけ直す／訳し直す」を<b>見て判断する</b>だけでいい</li>
+    </ul>
+  </div>
+  <div class="foot"><span>既訳の再利用</span><span class="pageno"></span></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="eyebrow">副産物</div>
+  <h2>着手前に、章ごとの仕事量が分かる</h2>
+  <div class="body">
+    <div class="cols c2u">
+      <table>
+        <tr><th>章</th><th style="text-align:right">既訳</th><th style="text-align:right">未訳</th><th style="text-align:right">既訳率</th></tr>
+        <tr><td>1. History and Goals</td><td class="num">344</td><td class="num">58</td><td class="num" style="color:var(--old);font-weight:700">85%</td></tr>
+        <tr><td>9. The Fast Filesystem</td><td class="num">1,669</td><td class="num">489</td><td class="num" style="color:var(--old);font-weight:700">77%</td></tr>
+        <tr><td>6. Memory Management</td><td class="num">1,389</td><td class="num">807</td><td class="num">63%</td></tr>
+        <tr><td>5. Security</td><td class="num">93</td><td class="num">1,142</td><td class="num" style="color:var(--accent);font-weight:700">7%</td></tr>
+        <tr><td>10. The Zettabyte Filesystem</td><td class="num">0</td><td class="num">631</td><td class="num" style="color:var(--accent);font-weight:700">0%</td></tr>
+        <tr><td><b>合計</b></td><td class="num"><b>9,721</b></td><td class="num"><b>8,246</b></td><td class="num"><b>54%</b></td></tr>
+      </table>
+      <ul class="pts sm">
+        <li><b>ZFS の章は 0%。</b>第2版で丸ごと新設された章だから、当然</li>
+        <li>Security も 7%。第1版から大きく書き直された</li>
+        <li>この数字を見てから<b>担当を割り当てた</b></li>
+        <li>「何文残っているか」が常に見えるので、<b>進捗も測れる</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>既訳の再利用</span><span class="pageno"></span></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="eyebrow">日々の作業道具</div>
+  <h2>原稿を「構造で」検索する</h2>
+  <div class="sub">grep は行しか見ない。原稿は行では切れていない。</div>
+  <div class="body">
+    <pre class="tight"><span class="cmt"># 日本語の部分だけを対象に検索して、英日ペアで表示する</span>
+$ greple <span class="mac">-Mfbsd2</span> -e "system call" <span class="mac">--by</span> egjp <span class="mac">--in</span> j
+
+<span class="cmt"># socket / system / call / error を全部含む英語ブロックを探す</span>
+$ greple <span class="mac">-Mfbsd2</span> "socket system call error" <span class="mac">--by</span> egjp <span class="mac">--in</span> e
+
+<span class="cmt"># 第2版の原稿ぜんぶを、表記統一の辞書でチェックする</span>
+$ greple <span class="mac">-Mfbsd2</span> <span class="mac">--check-word</span> <span class="mac">--ed2</span></pre>
+    <div class="cols c3" style="flex:0">
+      <div class="card"><h3>パートで絞る</h3><p><code>e</code> 英文 / <code>j</code> 訳文 / <code>comment</code> 訳者コメント / <code>retain</code> 保持された原文 ── <b>どこを見るかを指定できる</b>。</p></div>
+      <div class="card"><h3>改行をまたぐ</h3><p>troff 原稿では "system" と "call" が別の行にある。<b>ブロック単位で見るので拾える。</b></p></div>
+      <div class="card"><h3>lint がある</h3><p>訳し忘れ（日本語の中に英文が4語以上）、句読点で終わらない訳文、原文への非 ASCII 混入。<b>機械が見つけられるものは機械に。</b></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>検索と校正</span><span class="pageno"></span></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="eyebrow">日々の作業道具</div>
+  <h2>表記のゆれは、正規表現の辞書で潰す</h2>
+  <div class="body">
+    <div class="cols c2u">
+      <pre class="tight"><span class="cmt"># WORDLIST.txt  ── 「見つけたい形」// 正しい表記</span>
+(?&lt;!実)(行な?|おこな)(?=[いうえおわっ])   <span class="mac">// 行</span>
+(例|たと)えば                            <span class="mac">// たとえば</span>
+(数[十百千万]?|\d+)\s*\K([kK]|キロ)バイト <span class="mac">// Kバイト</span>
+ハイ[パバ]ー?[パバ]イザー?                <span class="mac">// ハイパーバイザー</span>
+[疑擬]似                                 <span class="mac">// 擬似</span></pre>
+      <ul class="pts sm">
+        <li>左辺は<b>正しい表記にもマッチする</b>ように書く。合っていないものだけが違反として出る</li>
+        <li><code>(?&lt;!実)</code> のような否定後読みで、<b>「実行」を「実こなう」にしない</b></li>
+        <li>検出 → 差分表示 → 一括置換まで、同じ辞書で通せる</li>
+      </ul>
+    </div>
+    <div class="callout">機械翻訳は使っていない。<b>下訳にあたるのは、第1版の訳文そのもの。</b></div>
+  </div>
+  <div class="foot"><span>検索と校正</span><span class="pageno"></span></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="eyebrow">最後に、本にする</div>
+  <h2>troff から出て、LuaLaTeX で組む</h2>
+  <div class="body">
+    <pre class="tight">  <span class="new">c*/1.j</span>  英日対訳の原稿
+     │
+     │   <span class="cmt">greple --retrieve macro,j</span>
+     └─▶ <b>unegjp</b> ─▶ fixroff ─▶ <b>roff2latex</b> ─▶ fixtex ─▶ <span class="new">c06.ja.tex</span>
+            │                                                  │
+            └─▶ troff ─▶ PS ─▶ <b>校正用 PDF</b>                └─▶ <b>LuaLaTeX ─▶ 書籍 PDF</b></pre>
+    <div class="cols c3" style="flex:0">
+      <div class="card"><h3>troff は2種類を使い分け</h3><p><code>ROFF_TYPE</code> で <b>Heirloom</b>（日本語が扱いやすい）と <b>groff</b>（原著が前提にしている）を切り替える。Docker イメージも2つ。</p></div>
+      <div class="card"><h3>図は4種類の入口</h3><p>xfig・pic・OmniGraffle・SVG。翻訳作業はこれで進め、<b>最終的な図版は組版担当が Illustrator で描き起こした</b>（369点）。</p></div>
+      <div class="card"><h3>索引は組んでから</h3><p>ページ番号は組版した瞬間に決まる。日本語の索引語と読み仮名は<b>第1版から引き継いだ</b> 2,685項目。</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>組版</span><span class="pageno"></span></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="eyebrow">まとめ</div>
+  <h2>翻訳は、前の版から続いている</h2>
+  <div class="body">
+    <ul class="pts">
+      <li><b>原文と訳文を同じファイルに置く。</b>原文はいつでも復元できる形で残す</li>
+      <li><b>前の版の訳を、機械的に引っ張ってくる。</b>似た文を<b>利き酒アルゴリズム</b>で探し、原文の差分と一緒に埋め込む</li>
+      <li><b>入れ替えに強くする工夫を入れる。</b>同じずれが続いたらまとめて1回。70点が85点になる</li>
+      <li><b>原稿は構造を持ったテキスト。</b>だから検索でき、校正でき、進捗が測れる</li>
+    </ul>
+    <div class="callout" style="margin-top:auto">
+      2003年『4.4BSDの設計と実装』→ 2005年『BSDカーネルの設計と実装』→ <b>2026年 改訂2版</b>。<br>
+      23年分の訳文が、いま出る本の中に生きている。
+    </div>
+  </div>
+  <div class="foot"><span>ODC2026 ／ 歌代和正</span><span class="pageno"></span></div>
+</section>
+
+<div id="bar"></div>
+</div></div>
+
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var bar = document.getElementById('bar');
+  var i = 0;
+
+  slides.forEach(function(s, n){
+    var p = s.querySelector('.pageno');
+    if (p) p.textContent = (n+1) + ' / ' + slides.length;
+  });
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){ s.classList.toggle('on', k === i); });
+    bar.style.width = ((i+1) / slides.length * 100) + '%';
+    try { location.hash = '#' + (i+1); } catch(e){}
+  }
+  function fit(){
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'n') { show(i+1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'p') { show(i-1); e.preventDefault(); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(slides.length-1); }
+  });
+  document.addEventListener('click', function(e){
+    show(e.clientX < window.innerWidth * 0.25 ? i-1 : i+1);
+  });
+  var start = parseInt((location.hash || '').slice(1), 10);
+  fit();
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>

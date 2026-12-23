@@ -1,5 +1,11 @@
 {{$NEXT}}
 
+v2026.12 2026-12-23
+
+    - Add herdr screen capture support, fixing -s under herdr
+    - Add kitty screen capture support (requires remote control
+      to be permitted for get-text in kitty.conf)
+
 v2026.11 2026-08-04
 
     - Add cmux screen capture support, fixing -s under cmux

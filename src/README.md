@@ -68,8 +68,14 @@ terminal emulators on macOS:
 - **Apple Terminal** (Terminal.app)
 - **Ghostty** — split panes are not supported; when splits are
   present, falls back to always-sweep mode
+- **kitty** — requires remote control, which is disabled by default.
+  To permit reading text only, put these lines in `kitty.conf`:
+  `allow_remote_control password` and
+  `remote_control_password "" get-text`
 - **cmux** — reads the surface through its own CLI, so splits are
   supported
+- **herdr** — reads the pane through its own CLI, regardless of the
+  terminal emulator it runs in
 
 On unsupported terminals or platforms, the train always sweeps
 (equivalent to the 2023 behavior).  Other versions (1985, 1992,

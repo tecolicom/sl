@@ -91,7 +91,24 @@ capture_screen__cmux() {
     cmux read-screen 2>/dev/null
 }
 
-# Dispatch to the appropriate backend based on TERM_PROGRAM
+# herdr drops blank lines at the bottom, including the one with NBSP
+# printed by get_visible_screen, so restore them up to TERM_LINES.
+capture_screen__herdr() {
+    local text
+    text=$("${HERDR_BIN_PATH:-herdr}" pane read "$HERDR_PANE_ID" \
+        --source visible --format text 2>/dev/null) || return 1
+    printf '%s\n' "$text" | awk -v lines="$TERM_LINES" -v last="$NBSP" '
+        { print }
+        END { while (++NR < lines) print ""; if (NR == lines) print last }
+    '
+}
+
+# Requires remote control to be enabled in kitty.conf (see README.md)
+capture_screen__kitty() {
+    kitten @ get-text --match "id:$KITTY_WINDOW_ID" --extent=screen 2>/dev/null
+}
+
+# Dispatch to the appropriate backend, mostly based on TERM_PROGRAM
 capture_screen_text() {
     # cmux embeds Ghostty and reports TERM_PROGRAM=ghostty, but AppleScript
     # would reach Ghostty.app, a separate process.  Its own CLI reads the
@@ -100,10 +117,17 @@ capture_screen_text() {
         capture_screen__cmux
         return
     fi
+    # kitty does not set TERM_PROGRAM.  Check TERM as well, because
+    # KITTY_WINDOW_ID is inherited by multiplexers running inside kitty.
+    if [[ ${TERM:-} == xterm-kitty && -n ${KITTY_WINDOW_ID:-} ]]; then
+        capture_screen__kitty
+        return
+    fi
     case "${TERM_PROGRAM:-}" in
         iTerm.app)      capture_screen__iterm ;;
         Apple_Terminal) capture_screen__apple_terminal ;;
         ghostty)        capture_screen__ghostty ;;
+        herdr)          capture_screen__herdr ;;
         *)              return 1 ;;
     esac
 }
